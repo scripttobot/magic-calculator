@@ -44,5 +44,6 @@ yarn-error.*
 
 # Replit-specific (not needed outside Replit)
 .replit
+replit.md
 .local/
 attached_assets/
