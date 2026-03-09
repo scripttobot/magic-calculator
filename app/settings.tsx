@@ -13,7 +13,6 @@ import {
 import Animated, {
   FadeInDown,
   FadeInUp,
-  SlideInRight,
   useSharedValue,
   useAnimatedStyle,
   withSpring,
@@ -60,45 +59,42 @@ function MappingRow({ mapping, index }: { mapping: Mapping; index: number }) {
       entering={FadeInDown.delay(index * 60).duration(300).springify()}
       style={styles.mappingRow}
     >
-      <View style={styles.mappingInputContainer}>
-        <Text style={styles.mappingLabel}>TRIGGER</Text>
+      <View style={styles.mappingRowHeader}>
+        <Text style={styles.mappingLabel}>TRIGGER → RESPONSE</Text>
+        <Pressable
+          onPress={handleRemove}
+          style={({ pressed }) => [styles.deleteBtn, { opacity: pressed ? 0.5 : 1 }]}
+        >
+          <Feather name="trash-2" size={15} color={VaultColors.danger} />
+        </Pressable>
+      </View>
+
+      <View style={styles.mappingFields}>
         <TextInput
-          style={styles.mappingInput}
+          style={[styles.mappingInput, { flex: 1 }]}
           value={editingInput}
           onChangeText={setEditingInput}
           onBlur={handleInputBlur}
           placeholderTextColor={VaultColors.textSecondary}
-          placeholder="e.g. 1+1"
+          placeholder="Trigger (e.g. 1+1)"
           keyboardType="default"
           keyboardAppearance="dark"
           selectionColor={VaultColors.accent}
           returnKeyType="next"
         />
-      </View>
-
-      <Ionicons name="arrow-forward" size={16} color={VaultColors.accent} style={{ marginTop: 16 }} />
-
-      <View style={[styles.mappingInputContainer, { flex: 2 }]}>
-        <Text style={styles.mappingLabel}>RESPONSE</Text>
+        <Ionicons name="arrow-forward" size={14} color={VaultColors.accent} style={styles.mappingArrow} />
         <TextInput
-          style={styles.mappingInput}
+          style={[styles.mappingInput, { flex: 2 }]}
           value={editingOutput}
           onChangeText={setEditingOutput}
           onBlur={handleOutputBlur}
           placeholderTextColor={VaultColors.textSecondary}
-          placeholder="e.g. I Level"
+          placeholder="Response text"
           keyboardAppearance="dark"
           selectionColor={VaultColors.accent}
           returnKeyType="done"
         />
       </View>
-
-      <Pressable
-        onPress={handleRemove}
-        style={({ pressed }) => [styles.deleteBtn, { opacity: pressed ? 0.5 : 1 }]}
-      >
-        <Feather name="trash-2" size={16} color={VaultColors.danger} />
-      </Pressable>
     </Animated.View>
   );
 }
@@ -129,27 +125,28 @@ function AddMappingForm({ onAdded }: { onAdded: () => void }) {
   return (
     <Animated.View entering={FadeInUp.duration(400).springify()} style={styles.addForm}>
       <Text style={styles.sectionTitle}>ADD MAPPING</Text>
-      <View style={styles.addRow}>
-        <TextInput
-          style={[styles.addInput, { flex: 1 }]}
-          value={input}
-          onChangeText={setInput}
-          placeholder="Trigger"
-          placeholderTextColor={VaultColors.textSecondary}
-          keyboardAppearance="dark"
-          selectionColor={VaultColors.accent}
-          returnKeyType="next"
-          onSubmitEditing={() => outputRef.current?.focus()}
-          autoCapitalize="none"
-          autoCorrect={false}
-        />
-        <Ionicons name="arrow-forward" size={16} color={VaultColors.accent} style={{ marginHorizontal: 8, marginTop: 2 }} />
+
+      <TextInput
+        style={styles.addInputFull}
+        value={input}
+        onChangeText={setInput}
+        placeholder="Trigger  (e.g. 888, 1+1, 22+33)"
+        placeholderTextColor={VaultColors.textSecondary}
+        keyboardAppearance="dark"
+        selectionColor={VaultColors.accent}
+        returnKeyType="next"
+        onSubmitEditing={() => outputRef.current?.focus()}
+        autoCapitalize="none"
+        autoCorrect={false}
+      />
+
+      <View style={styles.addResponseRow}>
         <TextInput
           ref={outputRef}
-          style={[styles.addInput, { flex: 2 }]}
+          style={[styles.addInputFull, { flex: 1 }]}
           value={output}
           onChangeText={setOutput}
-          placeholder="Response text"
+          placeholder="Response text to show"
           placeholderTextColor={VaultColors.textSecondary}
           keyboardAppearance="dark"
           selectionColor={VaultColors.accent}
@@ -173,9 +170,6 @@ function AddMappingForm({ onAdded }: { onAdded: () => void }) {
           </Animated.View>
         </Pressable>
       </View>
-      <Text style={styles.addHint}>
-        Enter an expression (e.g. 888, 1+1, 22+33) and the text to show instead.
-      </Text>
     </Animated.View>
   );
 }
@@ -185,8 +179,8 @@ export default function SettingsScreen() {
   const { mappings, magicMode, toggleMagicMode } = useMagic();
   const scrollRef = useRef<ScrollView>(null);
 
-  const topInset = Platform.OS === 'web' ? 67 : insets.top;
-  const bottomInset = Platform.OS === 'web' ? 34 : insets.bottom;
+  const topInset = Platform.OS === 'web' ? 67 : Math.max(insets.top, 24);
+  const bottomInset = Platform.OS === 'web' ? 34 : Math.max(insets.bottom, 16);
 
   const handleClose = () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
@@ -335,7 +329,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   scrollContent: {
-    paddingHorizontal: 20,
+    paddingHorizontal: 16,
     paddingTop: 20,
     gap: 24,
   },
@@ -399,16 +393,33 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   mappingRow: {
-    flexDirection: 'row',
-    alignItems: 'flex-end',
-    gap: 8,
     backgroundColor: VaultColors.surface,
     borderRadius: 12,
     padding: 12,
+    gap: 8,
   },
-  mappingInputContainer: {
-    flex: 1,
-    gap: 4,
+  mappingRowHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  mappingFields: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  mappingArrow: {
+    flexShrink: 0,
+  },
+  mappingInput: {
+    color: VaultColors.text,
+    fontSize: 14,
+    fontFamily: 'Inter_400Regular',
+    backgroundColor: VaultColors.inputBg,
+    borderRadius: 8,
+    paddingHorizontal: 10,
+    paddingVertical: 8,
+    minWidth: 0,
   },
   mappingLabel: {
     color: VaultColors.textSecondary,
@@ -416,21 +427,12 @@ const styles = StyleSheet.create({
     fontFamily: 'Inter_600SemiBold',
     letterSpacing: 1.2,
   },
-  mappingInput: {
-    color: VaultColors.text,
-    fontSize: 15,
-    fontFamily: 'Inter_400Regular',
-    borderBottomWidth: 1,
-    borderBottomColor: VaultColors.border,
-    paddingVertical: 4,
-  },
   deleteBtn: {
-    width: 32,
-    height: 32,
+    width: 30,
+    height: 30,
     alignItems: 'center',
     justifyContent: 'center',
     borderRadius: 8,
-    marginBottom: 2,
   },
   emptyState: {
     alignItems: 'center',
@@ -450,37 +452,32 @@ const styles = StyleSheet.create({
     fontFamily: 'Inter_400Regular',
   },
   addForm: {
-    gap: 12,
+    gap: 10,
     backgroundColor: VaultColors.surface,
     borderRadius: 14,
     padding: 16,
   },
-  addRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-  },
-  addInput: {
+  addInputFull: {
     color: VaultColors.text,
     fontSize: 15,
     fontFamily: 'Inter_400Regular',
     backgroundColor: VaultColors.inputBg,
     borderRadius: 10,
     paddingHorizontal: 12,
-    paddingVertical: 10,
+    paddingVertical: 11,
+  },
+  addResponseRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
   },
   addBtn: {
-    width: 42,
-    height: 42,
-    borderRadius: 21,
+    width: 44,
+    height: 44,
+    borderRadius: 22,
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  addHint: {
-    color: VaultColors.textSecondary,
-    fontSize: 11,
-    fontFamily: 'Inter_400Regular',
-    lineHeight: 16,
+    flexShrink: 0,
   },
   footer: {
     paddingHorizontal: 20,
